@@ -86,12 +86,14 @@ Later, to start or stop the stack, run `docker compose up -d` or `docker compose
 ### 2. Clone this repo and create the Python environment
 
 ```powershell
+cd ..   # only if you're still in docker-elk
 git clone https://github.com/JordanGrieve/ElasticSearch_Python_Course.git ElasticSearch_Python_Tutorial
 cd ElasticSearch_Python_Tutorial
 
 uv venv --seed
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install torch sentence-transformers
 ```
 
 > If `Activate.ps1` is blocked, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
@@ -109,11 +111,12 @@ ES_PASSWORD=<your ELASTIC_PASSWORD from docker-elk/.env>
 
 ### 4. Index the data
 
-`index_data.py` loads `data/apod.json` into an index called `apod`. It uses a relative path, so run it from the `backend` folder:
+`index_data.py` loads `data/apod.json` into an index called `apod_n_gram`. `index_data_embedding.py` builds a second index, `apod_embedding`, which semantic search uses. Both use a relative path, so run them from the `backend` folder:
 
 ```powershell
 cd final_project\getting_started\backend
 python index_data.py
+python index_data_embedding.py
 ```
 
 ### 5. Run the backend
@@ -158,14 +161,13 @@ cd ElasticSearch_Python_Tutorial\final_project\getting_started\frontend; npm run
 
 | Endpoint | Status |
 |---|---|
-| `GET /api/v1/regular_search` | ✅ Working (`year` and `tokenizer` params not used yet) |
-| `GET /api/v1/get_docs_per_year_count` | ❌ Not built yet (year dropdown shows 404s) |
-| `GET /api/v1/semantic_search` | ❌ Not built yet |
+| `GET /api/v1/regular_search` | ✅ Working (`year` only filters the current page of results; `tokenizer` isn't used yet) |
+| `GET /api/v1/get_docs_per_year_count` | ✅ Built (fills the year dropdown) |
+| `GET /api/v1/semantic_search` | ✅ Built (needs the `apod_embedding` index) |
 
 ## Known issues
 
 - **Images don't load.** NASA moved the APOD site to `science.nasa.gov`, and every old `apod.nasa.gov/apod/image/...` URL in `data/apod.json` now redirects to an HTML page instead of an image. Titles, descriptions and dates still show; only the pictures are missing.
-- **Routes must not have a trailing slash.** The frontend calls `/api/v1/regular_search` with no slash. A route defined as `/api/v1/regular_search/` returns a 307 redirect, and the browser drops the results.
 
 ## Troubleshooting
 
@@ -173,7 +175,6 @@ cd ElasticSearch_Python_Tutorial\final_project\getting_started\frontend; npm run
 |---|---|
 | `docker compose up setup` fails with `\r` / `bad interpreter` errors | Do the line-ending fix in step 1 |
 | `Failed to connect to Elasticsearch after 5 attempts` | Check `docker ps` shows Elasticsearch running, and that `ES_USERNAME` and `ES_PASSWORD` in `.env` are correct |
-| Every request returns 404 | The endpoint isn't defined in `main.py` yet. Compare against `final_project/final_code/backend/main.py` |
 | VS Code says `Import "elasticsearch" could not be resolved` | Select `.venv` as the Python interpreter (Ctrl+Shift+P → *Python: Select Interpreter*) |
 
 ## Credits
